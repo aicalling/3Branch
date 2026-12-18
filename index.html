@@ -1,0 +1,435 @@
+<!doctype html><html lang="it"><head><meta charset="utf-8">
+<title>Albero Branch 3D</title>
+<style>
+body{margin:0;background:#0b0e14;color:#e6e6e6;font-family:Segoe UI,sans-serif;overflow:hidden}
+#info{position:fixed;top:0;left:0;bottom:0;z-index:2;background:#151a24;border-right:1px solid #262f42;padding:12px 14px;font-size:13px;width:312px;overflow:auto;box-sizing:content-box}
+#info h1{font-size:15px;margin:0 0 6px;display:flex;justify-content:space-between;align-items:center}
+#helpbtn{width:24px;height:24px;border-radius:50%;border:1px solid #445;background:#0b0e14;color:#e6e6e6;cursor:pointer;font-weight:700}
+#helpbtn:hover{background:#26304a}
+#help{position:fixed;inset:0;z-index:5;background:#0008;display:none;align-items:center;justify-content:center}
+#help>div{background:#151a24;border:1px solid #334;border-radius:10px;padding:18px 22px;max-width:440px;font-size:14px;line-height:1.6}
+#help button,#card button{float:right;background:none;border:none;color:#94a3b8;font-size:18px;cursor:pointer}
+details{border-top:1px solid #262f42;margin-top:10px;padding-top:8px}
+summary{cursor:pointer;font-weight:600;font-size:14px;padding:2px 0;user-select:none}
+summary:hover{color:#fff}
+#cardbody h3{margin:8px 0 6px;font-size:14px;color:#fff}#cardbody pre{white-space:pre-wrap;font-family:inherit;margin:8px 0;color:#cbd5e1}
+#cardbody .m{color:#94a3b8;margin:2px 0;word-break:break-all}#cardbody .vuoto{color:#64748b;margin-top:6px}
+#q{width:100%;box-sizing:border-box;background:#0b0e14;color:#e6e6e6;border:1px solid #334;border-radius:6px;padding:6px 8px;margin:8px 0 6px;font-size:13px}
+#res{max-height:300px;overflow:auto}#res div{padding:5px 6px;border-radius:5px;cursor:pointer;border-left:3px solid transparent;margin-bottom:2px}
+#res div:hover{background:#ffffff14}#res small{color:#94a3b8}#nres{color:#94a3b8;font-size:12px}
+canvas{position:fixed;left:341px;top:0}
+#info select{background:#0b0e14;color:#e6e6e6;border:1px solid #334;border-radius:4px;padding:3px 6px;margin:4px 0 6px;font-size:13px}
+#map svg{display:block;margin-top:8px}#map .br{cursor:pointer}#map .br:hover path.v{stroke-width:6}
+#leg div{margin:2px 0;cursor:pointer;padding:1px 4px;border-radius:4px}#leg div:hover{background:#ffffff18}
+#leg span{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+#tools{position:fixed;bottom:16px;right:60px;z-index:2;display:flex;gap:6px}
+#tools button{background:#151a24e8;color:#e6e6e6;border:1px solid #334;border-radius:6px;padding:6px 10px;font-size:13px;cursor:pointer}
+#tools button:hover,#pad button:hover{background:#26304a}
+#pad{position:fixed;right:60px;bottom:62px;z-index:2;display:flex;gap:14px;align-items:flex-end}
+#pad .grp{display:grid;grid-template-columns:repeat(3,34px);grid-template-rows:repeat(3,34px);gap:3px;text-align:center}
+#pad .t{grid-column:1/4;font-size:11px;color:#94a3b8;align-self:end}
+#pad button{background:#151a24e8;color:#e6e6e6;border:1px solid #334;border-radius:6px;font-size:16px;cursor:pointer;padding:0;user-select:none}
+#pad button:active{background:#f97316;color:#000}
+#pad .grp{grid-template-rows:16px repeat(3,34px)}
+#reporow{display:flex;gap:6px;align-items:center;margin:6px 0}
+#reporow select{flex:1;min-width:0;margin:0!important}
+.ib{width:26px;height:26px;flex:none;border-radius:6px;border:1px solid #445;background:#0b0e14;color:#e6e6e6;cursor:pointer;font-size:16px;line-height:1;padding:0}
+.ib:hover{background:#26304a}.ib:disabled{opacity:.4;cursor:default}
+#addbox{display:none;margin:4px 0 8px;padding:8px;border:1px solid #334;border-radius:8px;background:#0b0e14}
+#addbox input{width:100%;box-sizing:border-box;background:#151a24;color:#e6e6e6;border:1px solid #334;border-radius:6px;padding:6px 8px;font-size:13px}
+#addbox .row{display:flex;gap:6px;margin-top:6px;justify-content:flex-end}
+#addbox button{background:#26304a;color:#e6e6e6;border:1px solid #445;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:12px}
+#addbox button.pri{background:#f97316;border-color:#f97316;color:#000;font-weight:600}
+#addbox button:disabled{opacity:.5;cursor:default}
+#addmsg{font-size:12px;margin-top:6px;white-space:pre-wrap;word-break:break-word}
+#addmsg.err{color:#fb7185}
+#status{position:fixed;left:341px;right:0;top:45%;z-index:1;text-align:center;color:#94a3b8;font-size:15px;pointer-events:none;white-space:pre-line}
+#lift{position:fixed;right:18px;top:20px;bottom:70px;z-index:2;writing-mode:vertical-lr;direction:rtl;width:22px;accent-color:#f97316;cursor:ns-resize}
+</style>
+<script type="importmap">{"imports":{"three":"https://unpkg.com/three@0.160.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.160.0/examples/jsm/"}}</script>
+</head><body>
+<div id="info"><h1>Albero dei branch <button id="helpbtn" title="Aiuto">?</button></h1>
+<div id="reporow"><select id="sel"></select>
+<button class="ib" id="reload" title="Aggiorna dal remoto">&#8635;</button>
+<button class="ib" id="del" title="Rimuovi dall'elenco">&minus;</button>
+<button class="ib" id="add" title="Aggiungi repository">+</button></div>
+<div id="addbox"><input id="addurl" placeholder="https://github.com/utente/repo.git">
+<div class="row"><button id="addcancel">Annulla</button><button class="pri" id="addok">Aggiungi</button></div>
+<div id="addmsg"></div></div>
+<details id="dsearch"><summary>Ricerca nei commit</summary>
+<input id="q" placeholder="Parole, autore, data (es. 02/12/2026)…">
+<label style="font-size:12px">Ordine: <select id="ord"><option value="desc">Più recenti prima</option><option value="asc">Più vecchi prima</option></select></label>
+<div id="nres"></div><div id="res"></div></details>
+<details id="ddet" open><summary>Dettagli commit</summary><div id="cardbody"><div class="vuoto">Clicca un commit per vederne i dettagli.</div></div></details>
+<details id="dlbl"><summary>Etichette dei commit</summary>
+<div id="opts" style="margin-top:6px;line-height:1.9">
+<label><input type="checkbox" data-o="msg"> Testo del commit</label><br>
+<label><input type="checkbox" data-o="author"> Autore</label><br>
+<label><input type="checkbox" data-o="date"> Data</label><br>
+<label><input type="checkbox" data-o="id"> ID del commit</label></div></details>
+<details id="dtree" open><summary>Albero dei rami</summary><div id="map"></div><div id="leg"></div></details></div>
+<div id="help"><div><button id="helpx">&times;</button><b>Come si usa</b><br>
+• Con <b>+</b> aggiungi un repository (pubblico, o privato se git sul tuo PC ha accesso), con <b>&minus;</b> lo togli dall'elenco, con <b>&#8635;</b> lo riaggiorni<br>
+• Trascina = ruota · rotella = zoom · tasto destro = sposta<br>
+• Passa sopra un commit per evidenziarlo, cliccalo per vedere il messaggio completo<br>
+• Clicca un ramo nella mappa a sinistra per raggiungerlo<br>
+• La barra a destra fa scorrere la vista su e giù lungo il tronco</div></div><div id="tools"><button id="zin">Zoom +</button><button id="zout">Zoom &minus;</button><button id="fit">Adatta</button><button id="first">&#x2913; Primo commit</button><button id="last">&#x2912; Ultimo commit</button></div>
+<div id="pad">
+ <div class="grp"><div class="t">Sposta</div>
+  <span></span><button data-a="pan" data-x="0" data-y="1" title="Su">&#9650;</button><span></span>
+  <button data-a="pan" data-x="-1" data-y="0" title="Sinistra">&#9664;</button><button data-a="center" title="Centra sul tronco">&#9673;</button><button data-a="pan" data-x="1" data-y="0" title="Destra">&#9654;</button>
+  <span></span><button data-a="pan" data-x="0" data-y="-1" title="Giù">&#9660;</button><span></span></div>
+ <div class="grp"><div class="t">Ruota</div>
+  <span></span><button data-a="rot" data-x="0" data-y="1" title="Inclina in su">&#8679;</button><span></span>
+  <button data-a="rot" data-x="1" data-y="0" title="Ruota a sinistra">&#8634;</button><button data-a="reset" title="Vista frontale">&#8857;</button><button data-a="rot" data-x="-1" data-y="0" title="Ruota a destra">&#8635;</button>
+  <span></span><button data-a="rot" data-x="0" data-y="-1" title="Inclina in giù">&#8681;</button><span></span></div>
+</div>
+<input type="range" id="lift" min="0" max="100" step="0.1">
+<div id="status"></div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const STEP = 6, TRUNK = '#f97316';
+// colori ben distinti tra loro e dal tronco arancione
+const PAL = ['#3b82f6','#22c55e','#e11d48','#a855f7','#06b6d4','#facc15','#ec4899','#84cc16','#6366f1','#14b8a6',
+             '#f0abfc','#0ea5e9','#bef264','#c084fc','#2dd4bf','#fde047','#93c5fd','#fb7185','#4ade80','#818cf8'];
+const SIDE = 341, vw = () => Math.max(100, innerWidth - SIDE);
+const renderer = new THREE.WebGLRenderer({antialias: true});
+renderer.setPixelRatio(devicePixelRatio); renderer.setSize(vw(), innerHeight);
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color('#0b0e14');
+scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+const dl = new THREE.DirectionalLight(0xffffff, 1.2); dl.position.set(50, 100, 80); scene.add(dl);
+const camera = new THREE.PerspectiveCamera(55, vw() / innerHeight, 0.5, 8000);
+const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+let group = null, items = [], picks = [], R = null, topY = 0;
+
+const short = d => new Date(d).toLocaleDateString('it-IT', {day:'2-digit', month:'2-digit', year:'2-digit'});
+function tex(c, color, hl) {
+  const cv = document.createElement('canvas'), x = cv.getContext('2d'), W = 1024, H = 96;
+  cv.width = W; cv.height = H;
+  // righe dell'etichetta secondo le opzioni "Etichette" della sidebar
+  const s = OPT.msg ? (c.s.length > 70 ? c.s.slice(0, 68) + '…' : c.s) : '';
+  const sub = [OPT.id && c.h.slice(0,7), OPT.date && short(c.date), OPT.author && c.author].filter(Boolean).join(' · ');
+  const F1 = '600 38px Segoe UI', F2 = '28px Segoe UI';
+  x.font = F1; const w1 = s ? x.measureText(s).width : 0;
+  x.font = F2; const w2 = sub ? x.measureText(sub).width : 0;
+  const y1 = s && sub ? 42 : 60, y2 = s ? 84 : 60;
+  if (hl) { x.fillStyle = '#ffffff'; x.fillRect(0, s && sub ? 0 : 18, Math.min(W, Math.max(w1, w2) + 20), s && sub ? H : 58); }
+  if (s) { x.font = F1; x.fillStyle = hl ? '#000' : '#f1f5f9'; x.fillText(s, 10, y1); }
+  if (sub) { x.font = s ? F2 : F1; x.fillStyle = hl ? '#000' : color; x.fillText(sub, 10, y2); }
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+function tube(pts, color, r) {
+  if (pts.length < 2) return new THREE.Group();
+  return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), pts.length * 8, r, 10, false),
+    new THREE.MeshStandardMaterial({color, roughness: 0.6}));
+}
+function commit(pos, color, c, big, rk = -1) {
+  const it = {c, color, rk, pinned: false, hover: false, blink: false};
+  it.dot = new THREE.Mesh(new THREE.SphereGeometry(big ? 1.3 : 1, 18, 14),
+    new THREE.MeshStandardMaterial({color, emissive: color, emissiveIntensity: 0.35}));
+  it.dot.position.copy(pos);
+  it.texN = tex(c, color, false);
+  it.lbl = new THREE.Sprite(new THREE.SpriteMaterial({map: it.texN, transparent: true, depthWrite: false}));
+  it.lbl.scale.set(32, 3, 1); it.lbl.center.set(0, 0.5);
+  it.lbl.position.copy(pos).add(new THREE.Vector3(2, 0, 0));
+  it.lbl.visible = anyLabel();
+  it.dot.userData.it = it.lbl.userData.it = it;
+  group.add(it.dot, it.lbl); picks.push(it.dot, it.lbl); items.push(it);
+}
+function paint(it) {
+  const on = it.pinned || it.hover;
+  if (on && !it.texH) it.texH = tex(it.c, it.color, true);
+  it.lbl.material.map = on ? it.texH : it.texN; it.lbl.material.needsUpdate = true;
+  const lit = on || it.blink;
+  it.dot.material.emissive.set(it.blink ? '#ffffff' : it.color);
+  it.dot.material.emissiveIntensity = lit ? 1.2 : 0.35; it.dot.scale.setScalar(it.blink ? 2.2 : on ? 1.6 : 1);
+  it.lbl.renderOrder = on ? 10 : 0; it.lbl.material.depthTest = !on;
+}
+
+// opzioni etichette (salvate nel browser)
+const OPT_KEY = 'branchtree3d.labels';
+const OPT = {msg: true, author: false, date: false, id: false};
+try { Object.assign(OPT, JSON.parse(localStorage.getItem(OPT_KEY) || '{}')); } catch {}
+const anyLabel = () => OPT.msg || OPT.author || OPT.date || OPT.id;
+function relabel() {
+  try { localStorage.setItem(OPT_KEY, JSON.stringify(OPT)); } catch {}
+  items.forEach(it => {
+    it.texN.dispose(); if (it.texH) it.texH.dispose();
+    it.texN = tex(it.c, it.color, false); it.texH = null; it.lbl.visible = anyLabel(); paint(it);
+  });
+}
+
+// lampeggio dei pallini di un ramo (k = indice ramo, -1 = tronco): 3 volte
+let blinkTimer = null;
+function blinkBranch(k) {
+  clearInterval(blinkTimer);
+  items.forEach(it => { if (it.blink) { it.blink = false; paint(it); } });
+  const sel = items.filter(it => it.rk === k);
+  let n = 0;
+  blinkTimer = setInterval(() => {
+    const on = n % 2 === 0;
+    sel.forEach(it => { it.blink = on; paint(it); });
+    if (++n >= 6) clearInterval(blinkTimer);
+  }, 300);
+}
+
+function build(r) {
+  if (group) scene.remove(group);
+  group = new THREE.Group(); items = []; picks = []; hovered = null; selected = null; scene.add(group);
+  clearDetails();
+  R = r; const yOf = {};
+  r.trunk.forEach((c, k) => yOf[c.h] = k * STEP);
+  topY = Math.max(0, (r.trunk.length - 1) * STEP);
+  group.add(tube(r.trunk.map(c => new THREE.Vector3(0, yOf[c.h], 0)), TRUNK, 0.6));
+  r.trunk.forEach(c => commit(new THREE.Vector3(0, yOf[c.h], 0), TRUNK, c, c.p.length > 1));
+  r.rami.forEach((ram, k) => {
+    ram.col = PAL[k % PAL.length];
+    const ang = k * 2.39996, dir = new THREE.Vector3(Math.cos(ang), 0, Math.sin(ang));
+    const y0 = yOf[ram.fork] ?? 0, n = ram.commits.length;
+    const y1 = ram.merge ? yOf[ram.merge] : y0 + (n + 1) * STEP;
+    ram.y0 = y0; ram.y1 = y1; topY = Math.max(topY, y1);
+    const out = Math.min(8 + n * 2.5, 40), pts = [new THREE.Vector3(0, y0, 0)];
+    ram.commits.forEach((c, j) => {
+      const t = (j + 1) / (n + 1), rad = ram.merge ? out * Math.sin(Math.PI * t) + 4 : out * t + 4;
+      pts.push(dir.clone().multiplyScalar(rad).setY(y0 + (y1 - y0) * t));
+    });
+    if (ram.merge) pts.push(new THREE.Vector3(0, y1, 0));
+    ram.mid = pts[Math.floor(pts.length / 2)];
+    group.add(tube(pts, ram.col, 0.35));
+    ram.commits.forEach((c, j) => commit(pts[j + 1], ram.col, c, false, k));
+  });
+  drawMap(r); fly(new THREE.Vector3(0, topY - 20, 0), 0, 0);
+}
+
+// mappa 2D dei rami (stile grafo git): tronco a sinistra, ogni ramo su una corsia
+function drawMap(r) {
+  const H = Math.max(260, Math.min(520, r.trunk.length * 2)), W = 300, top = Math.max(topY, 1);
+  const Y = y => H - 8 - (y / top) * (H - 16), lanes = [];
+  let svg = `<svg width="${W}" height="${H}"><line x1="12" y1="${Y(0)}" x2="12" y2="${Y(top)}" stroke="${TRUNK}" stroke-width="3" class="tr" style="cursor:pointer"/>`;
+  [...r.rami].sort((a, b) => a.y0 - b.y0).forEach(ram => {
+    let l = lanes.findIndex(end => end < ram.y0 - STEP); if (l < 0) { l = lanes.length; lanes.push(0); }
+    lanes[l] = ram.y1; const x = Math.min(W - 6, 28 + l * 14), a = Y(ram.y0), b = Y(ram.y1);
+    const d = ram.merge ? `M12 ${a} C ${x} ${a}, ${x} ${a}, ${x} ${a - 8} L ${x} ${b + 8} C ${x} ${b}, ${x} ${b}, 12 ${b}`
+                        : `M12 ${a} C ${x} ${a}, ${x} ${a}, ${x} ${a - 8} L ${x} ${b}`;
+    const nm = ram.name.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+    svg += `<g class="br" data-k="${r.rami.indexOf(ram)}"><title>${nm} (${ram.commits.length} commit)</title>
+      <path class="v" d="${d}" fill="none" stroke="${ram.col}" stroke-width="3"/>
+      <path d="${d}" fill="none" stroke="transparent" stroke-width="12"/>
+      <circle cx="${x}" cy="${b}" r="3.5" fill="${ram.col}"/></g>`;
+  });
+  document.getElementById('map').innerHTML = svg + '</svg>';
+  const esc = t => t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  document.getElementById('leg').innerHTML = `<div data-k="-1"><span style="background:${TRUNK}"></span>${esc(r.default)} (tronco)</div>` +
+    r.rami.map((ram, k) => `<div data-k="${k}"><span style="background:${ram.col}"></span>${esc(ram.name)}${ram.open ? ' (aperto)' : ''}</div>`).join('');
+  document.querySelectorAll('#map .br, #leg div').forEach(el => el.onclick = () => {
+    const k = +el.dataset.k;
+    if (k < 0) fly(new THREE.Vector3(0, topY, 0)); else fly(R.rami[k].mid.clone(), 60);
+    blinkBranch(k);
+  });
+  document.querySelector('#map .tr').onclick = () => { fly(new THREE.Vector3(0, topY, 0)); blinkBranch(-1); };
+}
+
+// spostamento animato della camera verso un punto
+let anim = null;
+function fly(target, dist = 110, ms = 700) {
+  const off = camera.position.clone().sub(controls.target);
+  if (off.length() < 1 || dist === 0) { off.set(70, 30, 90); dist = 0; }
+  if (dist) off.setLength(dist);
+  const t0 = controls.target.clone(), c0 = camera.position.clone(), c1 = target.clone().add(off), s = performance.now();
+  if (!ms) { controls.target.copy(target); camera.position.copy(c1); anim = null; return; }
+  anim = now => { const k = Math.min(1, (now - s) / ms), e = k * (2 - k);
+    controls.target.lerpVectors(t0, target, e); camera.position.lerpVectors(c0, c1, e); if (k >= 1) anim = null; };
+}
+function zoom(f) { fly(controls.target.clone(), camera.position.distanceTo(controls.target) * f, 250); }
+function fitAll() {
+  if (!group) return;
+  const box = new THREE.Box3().setFromObject(group), c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+  const d = Math.max(sz.y / 2 / Math.tan(camera.fov * Math.PI / 360), sz.x, sz.z) * 1.15;
+  fly(c, d);
+}
+document.getElementById('zin').onclick = () => zoom(0.7);
+document.getElementById('zout').onclick = () => zoom(1.4);
+document.getElementById('fit').onclick = fitAll;
+document.getElementById('first').onclick = () => fly(new THREE.Vector3(0, 0, 0));
+document.getElementById('last').onclick = () => fly(new THREE.Vector3(0, topY, 0));
+
+// pad frecce: spostamento e rotazione, si ripete tenendo premuto
+function pan(dx, dy) {
+  const dist = camera.position.distanceTo(controls.target), k = dist * 0.03;
+  const right = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 0);
+  const up = new THREE.Vector3().setFromMatrixColumn(camera.matrix, 1);
+  const mv = right.multiplyScalar(dx * k).add(up.multiplyScalar(dy * k));
+  camera.position.add(mv); controls.target.add(mv);
+}
+function rot(dx, dy) {
+  const off = camera.position.clone().sub(controls.target), s = new THREE.Spherical().setFromVector3(off);
+  s.theta += dx * 0.04; s.phi = Math.min(Math.PI - 0.05, Math.max(0.05, s.phi - dy * 0.04));
+  camera.position.copy(controls.target).add(new THREE.Vector3().setFromSpherical(s));
+}
+let rep = null;
+document.querySelectorAll('#pad button').forEach(b => {
+  const act = () => { anim = null; const x = +b.dataset.x, y = +b.dataset.y;
+    if (b.dataset.a === 'pan') pan(x, y); else if (b.dataset.a === 'rot') rot(x, y); };
+  b.onpointerdown = e => { e.preventDefault();
+    if (b.dataset.a === 'center') return fly(new THREE.Vector3(0, controls.target.y, 0));
+    if (b.dataset.a === 'reset') { // vista frontale: guarda il tronco di fronte, leggermente dall'alto
+      const t = controls.target.clone(), d = camera.position.distanceTo(t), c0 = camera.position.clone();
+      const c1 = t.clone().add(new THREE.Vector3(0.6, 0.25, 1).setLength(d)), s = performance.now();
+      anim = now => { const k = Math.min(1, (now - s) / 400); camera.position.lerpVectors(c0, c1, k * (2 - k)); if (k >= 1) anim = null; };
+      return; }
+    act(); clearInterval(rep); rep = setInterval(act, 30); };
+  b.onpointerup = b.onpointerleave = () => clearInterval(rep);
+});
+
+// ascensore: sposta in verticale camera e punto osservato
+const lift = document.getElementById('lift'); let lifting = false;
+lift.oninput = () => { lifting = true; anim = null; const dy = lift.value / 100 * topY - controls.target.y;
+  controls.target.y += dy; camera.position.y += dy; };
+lift.onchange = () => lifting = false;
+
+// hover e clic sui commit (pallino o frase)
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2();
+let hovered = null, down = null, selected = null;
+const cardbody = document.getElementById('cardbody'), esc = t => t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function clearDetails() { cardbody.innerHTML = '<div class="vuoto">Clicca un commit per vederne i dettagli.</div>'; }
+function select(it, toggle = true) {
+  if (selected && selected !== it) { selected.pinned = false; paint(selected); }
+  if (!it || (toggle && it === selected)) {   // ri-clic sullo stesso = deseleziona
+    if (selected) { selected.pinned = false; paint(selected); }
+    selected = null; clearDetails(); return;
+  }
+  selected = it; it.pinned = true; paint(it);
+  const c = it.c, d = new Date(c.date);
+  cardbody.innerHTML =
+    `<h3>${esc(c.s)}</h3>` + (c.b ? `<pre>${esc(c.b)}</pre>` : '') +
+    `<div class="m">${d.toLocaleDateString('it-IT', {weekday:'long', day:'numeric', month:'long', year:'numeric'})} alle ${d.toLocaleTimeString('it-IT')}</div>` +
+    `<div class="m">Autore: <b style="color:#e6e6e6">${esc(c.author)}</b></div>` +
+    `<div class="m">Commit: ${c.h}${c.p.length > 1 ? ' · merge' : ''}</div>`;
+  document.getElementById('ddet').open = true;
+}
+
+// ricerca: parole nel messaggio, autore, hash, data (gg/mm/aaaa, aaaa-mm-gg, nome del mese)
+const q = document.getElementById('q'), ord = document.getElementById('ord'), res = document.getElementById('res');
+function haystack(c) {
+  const d = new Date(c.date);
+  return [c.s, c.b, c.author, c.h, c.date.slice(0, 10), d.toLocaleDateString('it-IT'),
+    d.toLocaleDateString('it-IT', {day:'2-digit', month:'2-digit', year:'numeric'}),
+    d.toLocaleDateString('it-IT', {day:'numeric', month:'long', year:'numeric', weekday:'long'})].join(' ').toLowerCase();
+}
+function runSearch() {
+  const words = q.value.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) { res.innerHTML = ''; document.getElementById('nres').textContent = ''; return; }
+  const seen = new Set(), hits = items.filter(it => !seen.has(it.c.h) && seen.add(it.c.h) &&
+    words.every(w => (it.hay ??= haystack(it.c)).includes(w)));
+  hits.sort((a, b) => (new Date(a.c.date) - new Date(b.c.date)) * (ord.value === 'asc' ? 1 : -1));
+  document.getElementById('nres').textContent = `${hits.length} risultati` + (hits.length > 300 ? ' (mostrati i primi 300)' : '');
+  res.innerHTML = '';
+  hits.slice(0, 300).forEach(it => {
+    const el = document.createElement('div'), d = new Date(it.c.date);
+    el.style.borderLeftColor = it.color;
+    el.innerHTML = `${esc(it.c.s)}<br><small>${d.toLocaleDateString('it-IT')} ${d.toLocaleTimeString('it-IT', {hour:'2-digit', minute:'2-digit'})} · ${esc(it.c.author)} · ${it.c.h.slice(0,7)}</small>`;
+    el.onclick = () => { select(it, false); fly(it.dot.position.clone(), 50); };
+    res.appendChild(el);
+  });
+}
+q.oninput = runSearch; ord.onchange = runSearch;
+const help = document.getElementById('help');
+document.getElementById('helpbtn').onclick = () => help.style.display = 'flex';
+document.getElementById('helpx').onclick = () => help.style.display = 'none';
+help.onclick = e => { if (e.target === help) help.style.display = 'none'; };
+
+// ---- elenco repository (salvato dal server in repos.json) ----
+const sel = document.getElementById('sel'), status = document.getElementById('status');
+const LAST = 'branchtree3d.last', cacheData = {};
+const setStatus = t => status.textContent = t || '';
+async function api(method, path, body) {
+  const r = await fetch(path, {method, headers: body ? {'Content-Type': 'application/json'} : {},
+    body: body ? JSON.stringify(body) : undefined});
+  const j = await r.json().catch(() => ({error: 'Risposta non valida dal server'}));
+  if (!r.ok) throw new Error(j.error || r.statusText);
+  return j;
+}
+function clearScene() {
+  if (group) scene.remove(group); group = null; items = []; picks = []; R = null; topY = 0;
+  document.getElementById('map').innerHTML = ''; document.getElementById('leg').innerHTML = '';
+  clearDetails(); runSearch();
+}
+async function refreshList(selectUrl) {
+  let list = [];
+  try { list = await api('GET', '/api/repos'); }
+  catch (e) { setStatus('Server non raggiungibile: ' + e.message); return; }
+  sel.innerHTML = '';
+  list.forEach(x => sel.add(new Option(x.name, x.url)));
+  document.getElementById('del').disabled = document.getElementById('reload').disabled = !list.length;
+  if (!list.length) { clearScene(); setStatus('Nessun repository.\nPremi + in alto a sinistra per aggiungerne uno.'); return; }
+  let want = selectUrl; try { want ??= localStorage.getItem(LAST); } catch {}
+  sel.value = list.some(x => x.url === want) ? want : list[0].url;
+  await show(sel.value);
+}
+let loadSeq = 0;
+async function show(url, force = false) {
+  try { localStorage.setItem(LAST, url); } catch {}
+  const seq = ++loadSeq;
+  if (!cacheData[url] || force) {
+    clearScene(); setStatus('Caricamento di ' + url.replace(/^https?:\/\//, '') + '…');
+    try { cacheData[url] = await api('GET', '/api/repo?url=' + encodeURIComponent(url)); }
+    catch (e) { if (seq === loadSeq) setStatus('Impossibile caricare il repository:\n' + e.message); return; }
+  }
+  if (seq !== loadSeq) return;
+  setStatus(''); build(cacheData[url]); runSearch();
+  const o = [...sel.options].find(o => o.value === url), d = cacheData[url];
+  if (o) o.textContent = `${d.repo} (${d.rami.length} rami)`;
+}
+sel.onchange = () => show(sel.value);
+document.getElementById('reload').onclick = () => sel.value && show(sel.value, true);
+document.getElementById('del').onclick = async () => {
+  const url = sel.value; if (!url || !confirm('Togliere ' + url + ' dall\'elenco?')) return;
+  try { await api('DELETE', '/api/repos?url=' + encodeURIComponent(url)); delete cacheData[url]; }
+  catch (e) { alert(e.message); }
+  refreshList();
+};
+const addbox = document.getElementById('addbox'), addurl = document.getElementById('addurl'),
+      addmsg = document.getElementById('addmsg'), addok = document.getElementById('addok');
+document.getElementById('add').onclick = () => { addbox.style.display = 'block'; addmsg.textContent = ''; addurl.focus(); };
+document.getElementById('addcancel').onclick = () => { addbox.style.display = 'none'; addurl.value = ''; };
+async function addRepo() {
+  const url = addurl.value.trim(); if (!url) return;
+  addok.disabled = true; addmsg.className = ''; addmsg.textContent = 'Verifico e scarico la cronologia…';
+  try {
+    const d = await api('POST', '/api/repos', {url});
+    cacheData[d.url] = d; addbox.style.display = 'none'; addurl.value = '';
+    await refreshList(d.url);
+  } catch (e) { addmsg.className = 'err'; addmsg.textContent = e.message; }
+  finally { addok.disabled = false; }
+}
+addok.onclick = addRepo;
+addurl.onkeydown = e => { if (e.key === 'Enter') addRepo(); if (e.key === 'Escape') document.getElementById('addcancel').click(); };
+document.querySelectorAll('#opts input').forEach(cb => {
+  cb.checked = !!OPT[cb.dataset.o];
+  cb.onchange = () => { OPT[cb.dataset.o] = cb.checked; relabel(); };
+});
+refreshList();
+
+function pick(e) { const b = renderer.domElement.getBoundingClientRect();
+  mouse.set((e.clientX - b.left) / b.width * 2 - 1, -(e.clientY - b.top) / b.height * 2 + 1);
+  ray.setFromCamera(mouse, camera); const h = ray.intersectObjects(picks).find(h => h.object.visible); return h ? h.object.userData.it : null; }
+renderer.domElement.addEventListener('pointermove', e => {
+  if (e.buttons) return; const it = pick(e);
+  if (it === hovered) return;
+  if (hovered) { hovered.hover = false; paint(hovered); }
+  hovered = it; if (it) { it.hover = true; paint(it); }
+  renderer.domElement.style.cursor = it ? 'pointer' : '';
+});
+renderer.domElement.addEventListener('pointerdown', e => down = [e.clientX, e.clientY]);
+renderer.domElement.addEventListener('pointerup', e => {
+  if (!down || Math.hypot(e.clientX - down[0], e.clientY - down[1]) > 4) return;
+  const it = pick(e); if (it) select(it);
+});
+addEventListener('resize', () => { camera.aspect = vw() / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(vw(), innerHeight); });
+(function loop(now) { requestAnimationFrame(loop); if (anim) anim(now); controls.update();
+  if (!lifting && topY) lift.value = Math.max(0, Math.min(100, controls.target.y / topY * 100));
+  renderer.render(scene, camera); })(performance.now());
+</script></body></html>
