@@ -16,3 +16,7 @@ python branch_viz.py [--port 8765] [--no-browser]
 ```
 
 Requisiti: Python 3.9+ e `git` nel PATH.
+
+## Licenza
+
+MIT - Copyright (c) 2026 NZT Solutions. Vedi [LICENSE](LICENSE).
